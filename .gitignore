@@ -1,0 +1,30 @@
+# Secrets and personal data: never commit
+.env
+*.pem
+id_*
+*_ed25519*
+*known_hosts*
+**/image/secrets/
+desk-sender/data/bills.json
+desk-sender/data/balance.json
+desk-sender/data/reminders.txt
+desk-sender/state/
+dashboard/config.toml
+
+# Logs, caches, build output
+*.log
+*.pid
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+
+# Images and vendor blobs (build or extract your own; see THIRD-PARTY.md)
+*.img
+*.img.gz
+*.fw
+*.ko
+*.bin
+docker.img
+dashboard/fonts/
+dashboard-v1/fonts/

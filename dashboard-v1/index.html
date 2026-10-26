@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Desk</title>
+  <link rel="stylesheet" href="desk.css?v=5">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <p class="kicker">Desk</p>
+      <p class="where">On this frame</p>
+    </div>
+    <div class="readout">
+      <p id="when">Today</p>
+      <p class="live"><i class="pip"></i> Local</p>
+    </div>
+  </header>
+  <div class="usage" id="usage" aria-label="Grok Bot usage">
+    <p class="idx">Grok Bot</p>
+    <p class="pct" id="pct">--</p>
+    <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+    <p class="reset" id="reset">Waiting on the desk.</p>
+    <p class="uflag" id="uflag">Local</p>
+  </div>
+  <main>
+    <section id="cash" aria-label="Cash">
+      <p class="idx">01</p>
+      <h1>Cash</h1>
+      <p class="status" id="cash-status">Waiting</p>
+      <p class="sub" id="cash-pay">Paycheck waiting</p>
+      <p class="sub" id="cash-check">Checking waiting</p>
+      <p class="sub" id="cash-floor">Floor waiting</p>
+    </section>
+    <section id="due" aria-label="Due">
+      <p class="idx">02</p>
+      <h1>Due</h1>
+      <div id="due-lines">
+        <p>Waiting on the desk.</p>
+      </div>
+    </section>
+    <section id="projects" aria-label="Projects">
+      <p class="idx">03</p>
+      <h1>Projects</h1>
+      <div id="reminders">
+        <p>Water the plants.</p>
+        <p>Call the dentist to reschedule.</p>
+        <p>Side project: ship the next build.</p>
+        <p>Frame: cash and usage refresh while this PC is on.</p>
+      </div>
+    </section>
+    <section id="health" aria-label="Desk">
+      <p class="idx">04</p>
+      <h1>Desk</h1>
+      <p class="row" id="desk-local">Local</p>
+      <p class="row" id="desk-usage">Usage waiting</p>
+      <p class="row" id="desk-cash">Cash waiting</p>
+      <p class="sub">Updates while this PC is on.</p>
+    </section>
+  </main>
+  <script>
+    var days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    var usageFlag = "";
+    var cashFlag = "";
+    function pad(n) { return n < 10 ? "0" + n : "" + n; }
+    function clock() {
+      var d = new Date();
+      var h = d.getHours();
+      var ap = h < 12 ? "AM" : "PM";
+      h = h % 12;
+      if (h === 0) h = 12;
+      document.getElementById("when").textContent =
+        days[d.getDay()] + "  " + months[d.getMonth()] + " " + d.getDate() + "    " + h + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()) + " " + ap;
+    }
+    function lines(text) {
+      return text.replace(/\r/g, "").trim().split("\n").filter(function (line) { return line.length; });
+    }
+    function flagWord(state) {
+      var s = (state || "").toLowerCase();
+      if (s.indexOf("stale") === 0) return "stale";
+      if (s.indexOf("live") === 0) return "live";
+      return "";
+    }
+    function paintHealth() {
+      var usage = document.getElementById("desk-usage");
+      var cash = document.getElementById("desk-cash");
+      if (usageFlag === "live") usage.textContent = "Usage live";
+      else if (usageFlag === "stale") usage.textContent = "Usage stale";
+      else usage.textContent = "Usage waiting";
+      if (cashFlag === "live") cash.textContent = "Cash live";
+      else if (cashFlag === "stale") cash.textContent = "Cash stale";
+      else cash.textContent = "Cash waiting";
+    }
+    function loadReminders() {
+      fetch("reminders.txt", { cache: "no-store" }).then(function (r) {
+        if (!r.ok) return "";
+        return r.text();
+      }).then(function (t) {
+        var all = lines(t || "").slice(0, 4);
+        if (!all.length) return;
+        var box = document.getElementById("reminders");
+        box.textContent = "";
+        all.forEach(function (line) {
+          var p = document.createElement("p");
+          p.textContent = line;
+          box.appendChild(p);
+        });
+      }).catch(function () {});
+    }
+    function loadUsage() {
+      fetch("usage.txt", { cache: "no-store" }).then(function (r) {
+        if (!r.ok) return "";
+        return r.text();
+      }).then(function (t) {
+        var all = lines(t || "");
+        if (!all.length) return;
+        var n = parseFloat(all[0]);
+        var pct = document.getElementById("pct");
+        var meter = document.getElementById("meter");
+        var reset = document.getElementById("reset");
+        var flag = document.getElementById("uflag");
+        var strip = document.getElementById("usage");
+        if (isNaN(n)) {
+          pct.textContent = "--";
+          meter.style.width = "0%";
+        } else {
+          if (n < 0) n = 0;
+          if (n > 100) n = 100;
+          var shown = (Math.round(n * 10) / 10).toFixed(1);
+          pct.textContent = shown + "%";
+          meter.style.width = shown + "%";
+        }
+        if (all.length > 1) reset.textContent = all[1];
+        usageFlag = flagWord(all[2] || "");
+        if (usageFlag === "stale") {
+          strip.className = "usage stale";
+          flag.textContent = "Stale";
+        } else if (usageFlag === "live") {
+          strip.className = "usage";
+          flag.textContent = "Live";
+        } else {
+          strip.className = "usage";
+          flag.textContent = "Local";
+        }
+        paintHealth();
+      }).catch(function () {});
+    }
+    function loadCash() {
+      fetch("cash.txt", { cache: "no-store" }).then(function (r) {
+        if (!r.ok) return "";
+        return r.text();
+      }).then(function (t) {
+        var all = lines(t || "");
+        if (all.length < 4) return;
+        var status = document.getElementById("cash-status");
+        var section = document.getElementById("cash");
+        status.textContent = all[0];
+        document.getElementById("cash-pay").textContent = all[1];
+        document.getElementById("cash-check").textContent = all[2];
+        document.getElementById("cash-floor").textContent = all[3];
+        cashFlag = flagWord(all[all.length - 1]);
+        var word = (all[0] || "").toUpperCase();
+        if (word === "STALE" || cashFlag === "stale") section.className = "stale";
+        else if (word === "WAITING") section.className = "wait";
+        else section.className = "";
+        var dues = all.slice(4, all.length - 1);
+        var box = document.getElementById("due-lines");
+        box.textContent = "";
+        if (!dues.length) {
+          var empty = document.createElement("p");
+          empty.textContent = "None due before payday.";
+          box.appendChild(empty);
+        }
+        dues.forEach(function (line) {
+          if (line.indexOf("Note:") === 0) {
+            var note = document.createElement("p");
+            note.textContent = line;
+            box.appendChild(note);
+            return;
+          }
+          var row = document.createElement("p");
+          row.className = "due-row";
+          var cut = line.indexOf(" ");
+          var when = document.createElement("b");
+          var what = document.createElement("span");
+          if (cut > 0) {
+            when.textContent = line.slice(0, cut);
+            what.textContent = line.slice(cut + 1);
+          } else {
+            what.textContent = line;
+          }
+          row.appendChild(when);
+          row.appendChild(what);
+          box.appendChild(row);
+        });
+        paintHealth();
+      }).catch(function () {});
+    }
+    clock();
+    setInterval(clock, 1000);
+    loadReminders();
+    loadUsage();
+    loadCash();
+    setInterval(function () { loadReminders(); loadCash(); }, 60000);
+    setInterval(loadUsage, 15000);
+  </script>
+</body>
+</html>

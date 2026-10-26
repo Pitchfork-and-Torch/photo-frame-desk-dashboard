@@ -1,0 +1,14 @@
+{
+  "_note": "MOCK BILLS - copy to bills.json and put your own in. bills.json is gitignored.",
+  "payday": "2026-11-06",
+  "payday_every_days": 14,
+  "floor": 500,
+  "note": "",
+  "items": [
+    { "name": "Internet", "amount": 59.99,  "due": "2026-10-28" },
+    { "name": "Rent",     "amount": 1200.00, "due": "2026-11-01" },
+    { "name": "Phone",    "amount": 45.00,  "due": "2026-11-03" },
+    { "name": "Streaming","amount": 15.49,  "due": "2026-11-05" },
+    { "name": "Electric", "amount": null,   "due": "2026-11-09" }
+  ]
+}

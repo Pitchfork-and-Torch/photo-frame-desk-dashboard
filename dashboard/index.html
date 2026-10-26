@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Desk</title>
+  <link rel="stylesheet" href="desk.css?v=6">
+</head>
+<body>
+  <div id="shell">
+    <div id="app">
+      <div id="day">
+        <header class="top">
+          <p class="num clock" id="clock">--:--</p>
+          <p class="body date-line" id="date">---</p>
+          <p class="body weather" id="weather">---</p>
+          <p class="label" id="topdots"></p>
+          <p class="chip" id="chip">Local</p>
+        </header>
+        <div class="hero">
+          <section class="cell" id="next">
+            <div class="stack">
+              <p class="label">Next up</p>
+              <p class="body who" id="due-name">---</p>
+              <p class="hero-num when" id="due-when">---</p>
+              <p class="body meta" id="due-meta">---</p>
+              <p class="body then" id="due-then">---</p>
+            </div>
+            <div id="takeover">
+              <p class="label" id="take-name">Release</p>
+              <p class="hero-num" id="take-clock">00:00:00</p>
+            </div>
+          </section>
+          <section class="cell" id="usage">
+            <p class="label">Grok Bot usage <span class="fresh" id="udot"></span></p>
+            <div class="ringwrap">
+              <svg viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="track" cx="60" cy="60" r="46"></circle>
+                <circle class="val" id="ring" cx="60" cy="60" r="46"></circle>
+              </svg>
+              <p class="num" id="pct">---</p>
+            </div>
+            <p class="body reset" id="reset">---</p>
+            <p class="body pace" id="pace">---</p>
+          </section>
+        </div>
+        <div class="mid" id="mid">
+          <section class="cell" id="cash">
+            <p class="label">Cash <span class="fresh" id="cdot"></span></p>
+            <p class="num" id="bal">---</p>
+            <p class="body asof" id="asof"></p>
+            <p class="body floor" id="floor">Floor ---</p>
+            <p class="body payday" id="payday">Payday ---</p>
+            <div class="runway" id="runway"><i id="run"></i></div>
+            <p class="label run-cap" id="run-cap"></p>
+          </section>
+          <section class="cell" id="days">
+            <p class="label">Next 14 days</p>
+            <div class="strip" id="strip"></div>
+          </section>
+          <section class="cell" id="releases">
+            <p class="label">Releases</p>
+            <div id="rel-list"></div>
+          </section>
+          <section class="cell" id="render">
+            <p class="label">Render <span id="rjob"></span></p>
+            <p class="num" id="rprog">---</p>
+            <div class="runway"><i id="rbar"></i></div>
+            <p class="body" id="reta">---</p>
+            <p class="body" id="rgpu">---</p>
+            <img id="rthumb" alt="">
+          </section>
+        </div>
+        <footer class="ticker" id="ticker">
+          <p class="body" id="tick">---</p>
+        </footer>
+      </div>
+      <div id="night">
+        <div id="slides"></div>
+        <div class="stack">
+          <p class="hero-num" id="nclock">--:--</p>
+          <p class="num" id="ndate">---</p>
+          <p class="body" id="nnext">---</p>
+          <p class="body" id="nweather">---</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="app.js?v=6"></script>
+</body>
+</html>

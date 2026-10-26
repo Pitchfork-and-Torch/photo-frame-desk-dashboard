@@ -1,0 +1,8 @@
+# Copy to config.toml next to index.html. Location is only used for the weather panel.
+city = "Your City"
+lat = 40.7128
+lon = -74.0060
+night_start = "23:00"
+night_end = "07:00"
+privacy = false   # true masks every money figure as $•••
+addons = ["render_watch", "gpu_health", "countdown_takeover", "holiday_skins", "now_playing", "moon"]

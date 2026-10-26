@@ -1,0 +1,1 @@
+{ "items": [ { "name": "Halloween", "at": "2026-10-31T18:00:00-04:00", "kind": "holiday", "takeover": false }, { "name": "Album release", "at": "2026-11-13T00:00:00-05:00", "kind": "release", "takeover": true } ] }

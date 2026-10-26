@@ -1,0 +1,24 @@
+#!/bin/bash
+# Install the YouTube extractor separately from Arch Linux ARM's older yt-dlp
+# package.  This stays in the frame user's home directory and never replaces a
+# system package.
+set -euo pipefail
+
+version=2026.8.19
+venv="$HOME/.local/yt-dlp-venv"
+
+# yt-dlp prints 2026.08.19 for the 2026.8.19 release. Compare numeric parts.
+ver_eq() {
+  python3 -c 'import sys
+def n(s):
+    return tuple(int(p) for p in s.strip().split("."))
+raise SystemExit(0 if n(sys.argv[1]) == n(sys.argv[2]) else 1)' "$1" "$2"
+}
+
+if [[ -x "$venv/bin/yt-dlp" ]] && ver_eq "$("$venv/bin/yt-dlp" --version)" "$version"; then
+  exit 0
+fi
+
+python3 -m venv "$venv"
+"$venv/bin/python" -m pip install --disable-pip-version-check --no-input --upgrade "yt-dlp==$version"
+ver_eq "$("$venv/bin/yt-dlp" --version)" "$version"

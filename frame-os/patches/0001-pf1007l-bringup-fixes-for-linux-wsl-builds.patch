@@ -1,0 +1,162 @@
+From 619a8bb9cd65d41d39c734e4af03058434acf51f Mon Sep 17 00:00:00 2001
+From: Pitchfork-and-Torch <noreply@example.invalid>
+Date: Sat, 24 Oct 2026 15:37:07 -0400
+Subject: [PATCH] Save the PF1007L Linux bring-up fixes
+
+GNU df and stat so the image builds on this PC, numeric yt-dlp
+version compare, Hyprland scale 1.25 with transform 3, and software
+webrender for the Firefox kiosk. Offline mirror only.
+---
+ image/build.sh               |  8 +++---
+ port/frame/pf-install-yt-dlp | 12 ++++++--
+ port/frame/qol/pf-webview    |  2 +-
+ port/frame/tune-hypr.py      | 53 +++++++++++++++++++++++++++++++++++-
+ 4 files changed, 67 insertions(+), 8 deletions(-)
+
+diff --git a/image/build.sh b/image/build.sh
+index 8747350..afbd1b3 100755
+--- a/image/build.sh
++++ b/image/build.sh
+@@ -82,7 +82,7 @@ prepare_image_inputs() {
+ # again can show stale (empty) content in a container that mounts it right after.
+ fresh_dir() { mkdir -p "$1"; find "$1" -mindepth 1 -delete; }
+ 
+-free_gib() { df -g "$HERE" | awk 'NR==2 {print $4}'; }
++free_gib() { df -B1 "$HERE" | awk 'NR==2 {print int($4/1024/1024/1024)}'; }
+ 
+ # ---- step: uboot ----------------------------------------------------------------
+ uboot_src_tar() {
+@@ -252,7 +252,7 @@ step_assemble() {
+ 		-e EXT4_UUID="$EXT4_UUID" -e HOSTNAME_NEW=pf1007l \
+ 		-v "$HERE":/image:ro -v "$stage":/stage:ro -v "$OUT":/out \
+ 		pf1007l-image-tools /image/tools/assemble-in-container.sh
+-	[ "$(stat -f %z "$OUT/pf1007l-sd.img")" -le "$CARD_BYTES" ] || stop "the image is larger than the card"
++	[ "$(stat -c %s "$OUT/pf1007l-sd.img")" -le "$CARD_BYTES" ] || stop "the image is larger than the card"
+ 	# Cross-check from the Mac side: the files that went into the image are the files we built.
+ 	local f h
+ 	for f in dtbs/sun8i-a33-pf1007l-min.dtb dtbs/sun8i-a33-pf1007l-pmic.dtb dtbs/sun8i-a33-pf1007l-full.dtb; do
+@@ -276,7 +276,7 @@ if img.read(len(ub)) != ub: sys.exit("STOP: U-Boot at 8 KiB is not the build L b
+ if 8192 + len(ub) > p1 * 512: sys.exit("STOP: U-Boot overlaps partition 1")
+ print(f"image self-check: MBR ok, U-Boot build L at 8 KiB ({len(ub)} bytes), partition 1 at sector {p1}, DTBs and boot.scr equal to the built files")
+ EOF2
+-	echo "image: $(stat -f %z "$OUT/pf1007l-sd.img") bytes, on disk: $(du -h "$OUT/pf1007l-sd.img" | cut -f1) (sparse)"
++	echo "image: $(stat -c %s "$OUT/pf1007l-sd.img") bytes, on disk: $(du -h "$OUT/pf1007l-sd.img" | cut -f1) (sparse)"
+ }
+ 
+ # ---- step: sums ------------------------------------------------------------------------
+@@ -289,7 +289,7 @@ step_sums() {
+ 	{
+ 		echo "PF1007L SD-card image manifest"
+ 		echo "built (UTC): $(date -u '+%Y-%m-%d %H:%M:%S')"
+-		echo "image: pf1007l-sd.img, $(stat -f %z "$OUT/pf1007l-sd.img") bytes, SHA-256 $(cut -d' ' -f1 "$OUT/pf1007l-sd.img.sha256")"
++		echo "image: pf1007l-sd.img, $(stat -c %s "$OUT/pf1007l-sd.img") bytes, SHA-256 $(cut -d' ' -f1 "$OUT/pf1007l-sd.img.sha256")"
+ 		echo "MBR disk signature: $SIG; partition 1 FAT32 PFBOOT at sector $((P1_START_MIB * 2048)), $P1_MIB MiB; partition 2 ext4 at sector $(((P1_START_MIB + P1_MIB) * 2048))"
+ 		echo "U-Boot: v2025.10 $UBOOT_COMMIT + 0001 ($WES_PATCH_SHA256) + 0002 ($(sha "$HERE/uboot/0002-pf1007l-linux-boot.patch"))"
+ 		echo "U-Boot build L binary SHA-256: $(sha "$OUT/u-boot-pf1007l-L.bin")"
+diff --git a/port/frame/pf-install-yt-dlp b/port/frame/pf-install-yt-dlp
+index 8fe32c7..d07e9df 100644
+--- a/port/frame/pf-install-yt-dlp
++++ b/port/frame/pf-install-yt-dlp
+@@ -7,10 +7,18 @@ set -euo pipefail
+ version=2026.8.19
+ venv="$HOME/.local/yt-dlp-venv"
+ 
+-if [[ -x "$venv/bin/yt-dlp" ]] && [[ $("$venv/bin/yt-dlp" --version) == "$version" ]]; then
++# yt-dlp prints 2026.08.19 for the 2026.8.19 release. Compare numeric parts.
++ver_eq() {
++  python3 -c 'import sys
++def n(s):
++    return tuple(int(p) for p in s.strip().split("."))
++raise SystemExit(0 if n(sys.argv[1]) == n(sys.argv[2]) else 1)' "$1" "$2"
++}
++
++if [[ -x "$venv/bin/yt-dlp" ]] && ver_eq "$("$venv/bin/yt-dlp" --version)" "$version"; then
+   exit 0
+ fi
+ 
+ python3 -m venv "$venv"
+ "$venv/bin/python" -m pip install --disable-pip-version-check --no-input --upgrade "yt-dlp==$version"
+-[[ $("$venv/bin/yt-dlp" --version) == "$version" ]]
++ver_eq "$("$venv/bin/yt-dlp" --version)" "$version"
+diff --git a/port/frame/qol/pf-webview b/port/frame/qol/pf-webview
+index 7489927..233adf2 100755
+--- a/port/frame/qol/pf-webview
++++ b/port/frame/qol/pf-webview
+@@ -37,7 +37,7 @@ user_pref("browser.startup.homepage_override.mstone", "ignore");
+ user_pref("datareporting.policy.dataSubmissionEnabled", false);
+ user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", false);
+ JS
+-    exec env MOZ_ENABLE_WAYLAND=1 firefox --new-instance --profile "$prof" --name pf-webview --kiosk "$url" >/dev/null 2>&1
++    exec env MOZ_ENABLE_WAYLAND=1 MOZ_WEBRENDER=0 firefox --new-instance --profile "$prof" --name pf-webview --kiosk "$url" >/dev/null 2>&1
+     ;;
+   stop) pkill -f -- "--profile $prof" ;;
+   boot)
+diff --git a/port/frame/tune-hypr.py b/port/frame/tune-hypr.py
+index 371b1b4..7422b5d 100644
+--- a/port/frame/tune-hypr.py
++++ b/port/frame/tune-hypr.py
+@@ -27,9 +27,60 @@ def replace_once(path: Path, old: str, new: str, backup_suffix: str) -> None:
+     path.write_text(text.replace(old, new, 1))
+ 
+ 
+-replace_once(monitors, "local omarchy_monitor_scale = 1.6", "local omarchy_monitor_scale = 1.25", ".before-frame-performance")
++def replace_first(path: Path, candidates: list[str], new: str, backup_suffix: str) -> None:
++    text = path.read_text()
++    if new in text:
++        return
++    for old in candidates:
++        if old not in text:
++            continue
++        backup = path.with_name(path.name + backup_suffix)
++        if not backup.exists():
++            backup.write_text(text)
++        path.write_text(text.replace(old, new, 1))
++        return
++    raise SystemExit(f"expected setting not found in {path}: {candidates!r}")
++
++
++# Pinned Omarchy quattro now ships scale "auto". Older trees used 1.6.
++replace_first(
++    monitors,
++    [
++        'local omarchy_monitor_scale = "auto"',
++        "local omarchy_monitor_scale = 1.6",
++    ],
++    "local omarchy_monitor_scale = 1.25",
++    ".before-frame-performance",
++)
+ replace_once(monitors, "local omarchy_gdk_scale = 2", "local omarchy_gdk_scale = 1", ".before-frame-performance")
+ 
++monitor_line = 'hl.monitor({ output = "", mode = "preferred", position = "auto", scale = omarchy_monitor_scale })'
++rotated = 'hl.monitor({ output = "", mode = "preferred", position = "auto", scale = omarchy_monitor_scale, transform = 3 })'
++monitor_text = monitors.read_text()
++if "transform = 3" not in monitor_text:
++    if monitor_line not in monitor_text:
++        raise SystemExit(f"expected monitor line not found in {monitors}")
++    monitors.write_text(monitor_text.replace(monitor_line, rotated, 1))
++
++touch = home / ".config/hypr/input.lua"
++touch_marker = "-- PF1007L touch map"
++touch_text = touch.read_text()
++if touch_marker not in touch_text:
++    backup = touch.with_name(touch.name + ".before-frame-performance")
++    if not backup.exists():
++        backup.write_text(touch_text)
++    touch.write_text(
++        touch_text
++        + "\n"
++        + touch_marker
++        + " (E050): panel transform 3, touch transform 6\n"
++        + "hl.config({\n"
++        + "  input = {\n"
++        + '    touchdevice = { transform = 6, output = "DSI-1" },\n'
++        + "  },\n"
++        + "})\n"
++    )
++
+ marker = "-- PF1007L low-overhead rendering"
+ look_text = look.read_text()
+ if marker not in look_text:
+-- 
+2.56.0.windows.1
+
