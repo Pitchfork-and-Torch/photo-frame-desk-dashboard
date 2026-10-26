@@ -232,32 +232,63 @@
     return names[Math.round(phase / synodic * 8) % 8];
   }
 
+  function dayOfYear(year, month, day) {
+    var dt = Date.UTC(year, month - 1, day);
+    var start = Date.UTC(year, 0, 1);
+    return Math.floor((dt - start) / 86400000) + 1;
+  }
+
   function sunTimes(lat, lon, date) {
     if (!lat && !lon) return null;
     var ymd = nyYMD(date).split("-");
-    var utc = Date.UTC(+ymd[0], +ymd[1] - 1, +ymd[2]);
-    var J = utc / 86400000 + 2440587.5;
-    var rad = Math.PI / 180;
-    var n = Math.round(J - 2451545.0009 - lon / 360);
-    var Jstar = 2451545.0009 + lon / 360 + n;
-    var M = (357.5291 + 0.98560028 * (Jstar - 2451545)) % 360;
-    var Mr = M * rad;
-    var C = 1.9148 * Math.sin(Mr) + 0.02 * Math.sin(2 * Mr) + 0.0003 * Math.sin(3 * Mr);
-    var lambda = (M + C + 180 + 102.9372) % 360;
-    var lr = lambda * rad;
-    var Jtransit = Jstar + 0.0053 * Math.sin(Mr) - 0.0069 * Math.sin(2 * lr);
-    var delta = Math.asin(Math.sin(lr) * Math.sin(23.4397 * rad));
-    var latr = lat * rad;
-    var cosH = (Math.sin(-0.833 * rad) - Math.sin(latr) * Math.sin(delta)) / (Math.cos(latr) * Math.cos(delta));
-    if (cosH > 1 || cosH < -1) return null;
-    var H = Math.acos(cosH) / rad;
-    function fromJ(j) { return new Date((j - 2440587.5) * 86400000); }
-    return { rise: fromJ(Jtransit - H / 360), set: fromJ(Jtransit + H / 360) };
+    var year = +ymd[0];
+    var month = +ymd[1];
+    var day = +ymd[2];
+    var n = dayOfYear(year, month, day);
+    var lngHour = lon / 15;
+    function calc(rising) {
+      var t = n + ((rising ? 6 : 18) - lngHour) / 24;
+      var M = (0.9856 * t) - 3.289;
+      var Mr = M * Math.PI / 180;
+      var L = (M + (1.916 * Math.sin(Mr)) + (0.020 * Math.sin(2 * Mr)) + 282.634) % 360;
+      if (L < 0) L += 360;
+      var Lr = L * Math.PI / 180;
+      var RA = Math.atan(0.91764 * Math.tan(Lr)) * 180 / Math.PI;
+      RA = ((RA % 360) + 360) % 360;
+      var Lq = Math.floor(L / 90) * 90;
+      var RAq = Math.floor(RA / 90) * 90;
+      RA = (RA + (Lq - RAq)) / 15;
+      var sinDec = 0.39782 * Math.sin(Lr);
+      var cosDec = Math.cos(Math.asin(sinDec));
+      var cosH = (Math.cos(90.833 * Math.PI / 180) - (sinDec * Math.sin(lat * Math.PI / 180))) / (cosDec * Math.cos(lat * Math.PI / 180));
+      if (cosH > 1 || cosH < -1 || !isFinite(cosH)) return null;
+      var H = Math.acos(cosH) * 180 / Math.PI;
+      if (rising) H = 360 - H;
+      H = H / 15;
+      var UT = (H + RA - (0.06571 * t) - 6.622 - lngHour) % 24;
+      if (UT < 0) UT += 24;
+      var hours = Math.floor(UT);
+      var mins = Math.round((UT - hours) * 60);
+      if (mins === 60) { hours += 1; mins = 0; }
+      return new Date(Date.UTC(year, month - 1, day, hours, mins, 0));
+    }
+    var rise = calc(true);
+    var set = calc(false);
+    if (!rise || !set) return null;
+    return { rise: rise, set: set };
   }
 
   function hm(date) {
+    if (!date || isNaN(date.getTime())) return "";
     var p = ny(date);
     return p.hour + ":" + p.minute + " " + p.dayPeriod;
+  }
+
+  function shortHm(date) {
+    if (!date || isNaN(date.getTime())) return "";
+    var p = ny(date);
+    var ap = String(p.dayPeriod || "").slice(0, 1).toLowerCase();
+    return p.hour + ":" + p.minute + ap;
   }
 
   function weatherBits(now) {
@@ -265,13 +296,13 @@
     var parts = [];
     if (w.temp_f === 0 || w.temp_f) parts.push(Math.round(w.temp_f) + "\u00B0");
     if ((w.high_f === 0 || w.high_f) && (w.low_f === 0 || w.low_f)) {
-      parts.push(Math.round(w.low_f) + "-" + Math.round(w.high_f) + "\u00B0");
+      parts.push(Math.round(w.low_f) + "-" + Math.round(w.high_f));
     }
     if (addon("moon")) {
       parts.push(moonName(now));
       var cfg = state.cfg || defaults();
       var sun = sunTimes(cfg.lat, cfg.lon, now);
-      if (sun) parts.push(hm(sun.rise) + " / " + hm(sun.set));
+      if (sun) parts.push(shortHm(sun.rise) + " " + shortHm(sun.set));
     }
     return parts.length ? parts.join("  ") : DASH;
   }
@@ -514,7 +545,10 @@
     var uH = state.usage ? ageHours(state.usage.updated_at) : null;
     var cH = state.cash ? ageHours(state.cash.as_of || state.cash.updated_at) : null;
     var pH = state.health ? ageHours(state.health.updated_at) : null;
-    el("topdots").innerHTML = fresh(uH) + fresh(cH) + fresh(pH);
+    el("topdots").innerHTML =
+      '<i class="pip ' + dotClass(uH) + '"></i>' +
+      '<i class="pip ' + dotClass(cH) + '"></i>' +
+      '<i class="pip ' + dotClass(pH) + '"></i>';
     var host = location.hostname;
     var local = !host || host === "127.0.0.1" || host === "localhost";
     el("chip").textContent = local ? "Local" : "Remote";
@@ -526,7 +560,7 @@
     var motif = holiday
       ? '<svg class="motif" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.2c.3 1 .2 1.8.1 2.2 1.5-.4 2.9.2 3.6 1.2 1.6-.4 3.3.6 3.3 2.6 0 4.2-3 8.2-7 9.4-4-1.2-7-5.2-7-9.4 0-2 1.7-3 3.3-2.6.7-1 2.1-1.6 3.6-1.2-.1-.4-.2-1.2.1-2.2z"/></svg>'
       : "";
-    el("weather").innerHTML = motif + weatherIcon(w.code) + escapeHtml(weatherBits(now));
+    el("weather").innerHTML = escapeHtml(weatherBits(now)) + motif + weatherIcon(w.code);
     el("nweather").textContent = weatherBits(now);
   }
 

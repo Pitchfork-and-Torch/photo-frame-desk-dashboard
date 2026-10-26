@@ -4,20 +4,25 @@ A ~$50 Amazon digital photo frame, flashed with **Omarchy Linux** (Arch Linux AR
 turned into an always-on desk dashboard. The frame just shows a full-screen web page; the desk PC
 does the thinking and pushes a few small text files to it over SSH on the local network.
 
-What the screen shows (`dashboard-v1/`):
+![Desk dashboard on the frame, rendered at 1280x800 with mock data](docs/img/dashboard-mock.png)
 
-- **DESK / ON THIS FRAME** header with a live clock and a LOCAL / LIVE badge
-- **Grok Bot usage**: percent of the plan used, a bar, and when it resets
-- **01 Cash**: status word, next payday, balance and floor ("Waiting on the desk." until the PC sends data)
-- **02 Due**: the bills due before payday
-- **03 Projects / reminders**: up to four short lines
-- **04 Desk**: whether usage and cash are live or stale
+*The current dashboard (`dashboard/`), rendered headless at 1280x800 with the MOCK data in `dashboard/data/`.*
 
-`dashboard/` is v2, a work-in-progress redesign: a "next up" hero, usage ring with pacing,
-a 14-day bill/payday strip, release countdowns, night mode, burn-in shift and a privacy mask (press `P`).
+What the current screen (`dashboard/`, the version running on the frame) shows:
 
-![Dashboard screenshot](docs/img/dashboard.png)
-<!-- screenshot placeholder: add docs/img/dashboard.png, taken with mock data -->
+- **Top bar**: clock, date, weather with sunrise/sunset and moon phase, three freshness dots (usage, cash, projects) and a LOCAL chip
+- **Next up**: the next bill as a big countdown ("in 2 days"), its amount and date, and the one after it
+- **Grok Bot usage**: a ring with the percent used, when it resets, and pace (ahead of or behind the cycle)
+- **Cash**: balance, floor, next payday and a runway bar
+- **Next 14 days**: a strip with a dot for each bill and payday
+- **Releases**: countdowns to upcoming events; a release can take over the screen with a big clock
+- **Render / PC health** (add-ons): shows a render job's progress when the desk PC reports one
+- **Ticker**: reminders and project lines, one at a time
+- **Night mode** (23:00-07:00 by default): big clock, next item and weather over a dimmed slideshow;
+  burn-in shift; press `P` (or `?mode=privacy`) to mask every money figure. `?mode=day` / `?mode=night` force a mode.
+
+Older versions are kept for reference: `dashboard-v1/` is the first single-page layout
+(DESK / ON THIS FRAME header, usage bar, numbered Cash / Due / Projects / Desk boxes, reading three text files).
 
 > Every bill, balance and reminder in this repo is **mock data**.
 
@@ -38,8 +43,8 @@ Different production runs of these frames can use different boards. Check yours 
 | Path | What it is |
 |---|---|
 | `frame-os/` | The Omarchy-on-PF1007L OS build: SD image builder, kernel/DTS patches, Wi-Fi, Hyprland/Omarchy overlay, kiosk web view (`pf-webview`). A snapshot of [ormarch-picture-frame](https://github.com/pangoleen/ormarch-picture-frame) by Paolo Rosson (MIT) plus small fixes in [`CHANGES-FROM-UPSTREAM.md`](frame-os/CHANGES-FROM-UPSTREAM.md). |
-| `dashboard-v1/` | The dashboard in the video: one HTML file + CSS, reads `usage.txt`, `cash.txt`, `reminders.txt`. Ships with mock files. |
-| `dashboard/` | v2 redesign (reads `data/*.json`; mock data included). |
+| `dashboard/` | **The current dashboard**, as running on the frame: `index.html`, `desk.css`, `app.js`, `config.example.toml`, MOCK `data/*.json`, and `systemd/pf-dashboard.service` (a local-only web server on 127.0.0.1:8085 that the kiosk opens). |
+| `dashboard-v1/` | The first layout: one HTML file + CSS reading `usage.txt`, `cash.txt`, `reminders.txt`. Ships with mock files. |
 | `desk-sender/` | Runs on the desk PC: builds the three text files and pushes them to the frame (`publish_frame.py`, `push.sh`), plus deploy/screenshot helpers. |
 | `windows-build/` | Helpers to build the image under WSL on Windows and write it safely to a microSD card. |
 | `sample-data/` | Mock bills for demos and screenshots. |
@@ -66,36 +71,49 @@ This is experimental and hardware-specific; it never writes the internal eMMC.
    connect Wi-Fi in the Omarchy network panel (never in a file), then on the frame:
    `bash port/frame/bootstrap.sh` and reboot. Bluetooth, speaker and auto-rotate are opt-in
    (see `frame-os/README.md`).
-5. **Kiosk.** `pf-webview` shows one page full screen with no browser chrome. Point it at
-   `~/.local/share/pf-dashboard/index.html`.
+5. **Kiosk.** `pf-webview` shows one page full screen with no browser chrome. Install the dashboard with
+   `desk-sender/deploy-dashboard.sh <frame-ip>`: it copies `dashboard/` to `~/.local/share/pf-dashboard/` and enables
+   `pf-dashboard.service`, and the kiosk then opens `http://127.0.0.1:8085/`.
 
 ## How the desk PC sends data
 
 ```
- desk PC (Windows)                               frame (Omarchy)
- ─────────────────                               ───────────────
- publish_frame.py  every 45 s
-   ├─ usage.txt      ← Grok Bot app's local usage cache (percent + reset time only)
-   ├─ cash.txt       ← your desk-sender/data/bills.json + balance.json
-   └─ reminders.txt  ← your desk-sender/data/reminders.txt
+ desk PC (Windows)                                  frame (Omarchy)
+ ─────────────────                                  ───────────────
+ your scripts / publish_frame.py
+   ├─ data/usage.json     (percent, cycle start, reset time)
+   ├─ data/cash.json      (balance, floor, payday)
+   ├─ data/dues.json      (upcoming bills)
+   ├─ data/projects.json  (reminder / project lines)
+   └─ data/weather.json, events.json, health.json, ... (optional)
         │  only when a file changed
         ▼
- push.sh (in WSL)  ── scp/ssh, key auth, pinned host key ──►  ~/.local/share/pf-dashboard/*.txt
-                                                               └─ index.html re-reads them (15-60 s)
+ push.sh (in WSL) ── scp/ssh, key auth, pinned host key ──► ~/.local/share/pf-dashboard/data/
+                                                             └─ pf-dashboard.service serves it on 127.0.0.1:8085
+                                                                app.js re-reads every file (15-60 s)
 ```
 
-- Nothing goes to the cloud. Money numbers never leave your LAN and are never written to the log.
-- If the PC is off, the frame keeps the last values and shows "stale" / "Waiting on the desk."
+- Nothing goes to the cloud. The frame's web server only listens on 127.0.0.1, and money numbers never leave your LAN.
+- If the PC is off, the frame keeps the last values and the freshness dots turn stale.
 - The frame is found by a fixed `FRAME_HOST`, or by its MAC prefix in the ARP table (`FRAME_MAC_PREFIX`).
+- The JSON formats are exactly the MOCK files in `dashboard/data/` (each has a `_note` saying it is mock; drop that field in yours).
+
+The included `publish_frame.py` writes the three text files for `dashboard-v1/` (usage from the Grok Bot app's local
+usage cache, cash from your `bills.json` + `balance.json`, reminders from a text file). For the current dashboard,
+write the same facts as the JSON files above into `DESK_DATA_JSON_DIR` and send each one with
+`desk-sender/push.sh <frame-ip> data/<name>.json`.
 
 Setup:
 
 1. `cp .env.example .env` and fill it in.
 2. In WSL, make an SSH key for the frame and add the public key to the frame user's `authorized_keys`;
    save the frame's host key line to `FRAME_KNOWN_HOSTS`.
-3. Copy `desk-sender/data/*.example.*` to `bills.json`, `balance.json`, `reminders.txt` and edit them.
-4. Deploy the page once: `desk-sender/deploy.sh <frame-ip>` (in WSL).
-5. Run `python desk-sender/publish_frame.py --once` to test, then without `--once` to keep it running.
+3. Fonts: download Clash Display (600) and Satoshi (500) from Fontshare into `dashboard/fonts/` as
+   `clash-display-600.woff2` and `satoshi-500.woff2` (not redistributed here; system fonts are used without them).
+4. `cp dashboard/config.example.toml dashboard/config.toml` and set your city and coordinates (weather and sun times only).
+5. Deploy once: `desk-sender/deploy-dashboard.sh <frame-ip>` (in WSL). It uses the MOCK data until you set `DESK_DATA_JSON_DIR`.
+6. For v1: copy `desk-sender/data/*.example.*` to `bills.json`, `balance.json`, `reminders.txt`, then
+   `python desk-sender/publish_frame.py --once` to test, and without `--once` to keep it running.
 
 ## Credits
 

@@ -1,1 +1,18 @@
-{ "items": [ { "name": "Garden", "status": "water Tuesday" }, { "name": "Side project", "status": "2 PRs open" }, { "name": "Frame", "status": "v2 layout live" } ] }
+{
+  "_note": "MOCK REMINDERS - sample text",
+  "updated_at": "2026-10-26T09:00:00-04:00",
+  "items": [
+    {
+      "name": "Water the plants",
+      "status": "Tuesday"
+    },
+    {
+      "name": "Call the dentist",
+      "status": "this week"
+    },
+    {
+      "name": "Return library books",
+      "status": "Friday"
+    }
+  ]
+}

@@ -1,11 +1,26 @@
 {
   "_note": "MOCK BILLS - not real accounts or amounts",
+  "updated_at": "2026-10-26T09:00:00-04:00",
   "items": [
-    { "name": "Internet", "amount": 59.99,  "due": "2026-10-28" },
-    { "name": "Rent",     "amount": 1200.00, "due": "2026-11-01" },
-    { "name": "Phone",    "amount": 45.00,  "due": "2026-11-03" },
-    { "name": "Streaming","amount": 15.49,  "due": "2026-11-05" },
-    { "name": "Electric", "amount": 88.20,  "due": "2026-11-09" },
-    { "name": "Gym",      "amount": 25.00,  "due": "2026-11-12" }
+    {
+      "name": "MOCK Internet",
+      "amount": 59.99,
+      "due": "2026-10-28"
+    },
+    {
+      "name": "MOCK Rent",
+      "amount": 1200.0,
+      "due": "2026-11-01"
+    },
+    {
+      "name": "MOCK Phone",
+      "amount": 45.0,
+      "due": "2026-11-03"
+    },
+    {
+      "name": "MOCK Streaming",
+      "amount": 15.49,
+      "due": "2026-11-05"
+    }
   ]
 }

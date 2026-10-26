@@ -1,2 +1,5 @@
-Put `dashboard.png` (a photo or `desk-sender/screenshot.sh` capture of the frame) here.
-Use mock data from `sample-data/` before taking it, so no real numbers show.
+Screenshots for the README.
+
+- `dashboard-mock.png`: the current `dashboard/` rendered headless (Chrome, 1280x800, `?mode=day`) with the MOCK data in `dashboard/data/`. No real data.
+
+Only add images made from mock data.

@@ -1,1 +1,8 @@
-{ "balance": 2345.67, "floor": 500, "payday": "2026-11-06", "as_of": "2026-10-26T08:30:00-04:00", "updated_at": "2026-10-26T08:30:00-04:00", "_note": "MOCK DATA - every number here is made up" }
+{
+  "_note": "MOCK DATA - every number here is made up",
+  "balance": 2345.67,
+  "floor": 500,
+  "payday": "2026-11-06",
+  "as_of": "2026-10-26T09:00:00-04:00",
+  "updated_at": "2026-10-26T09:00:00-04:00"
+}

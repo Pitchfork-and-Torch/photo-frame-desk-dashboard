@@ -9,7 +9,8 @@ and nothing in them was changed or deleted. No secret values appear in this repo
 |---|---|
 | `frame-os/` | the local ormarch-picture-frame checkout: `git archive HEAD`, so only tracked files (upstream `.gitignore` already excludes dumps, images, secrets, vendor blobs) |
 | `frame-os/patches/` | the one local commit on top of upstream |
-| `dashboard/`, `dashboard-v1/` | the desk dashboard working folder (v2 in progress, v1 backup) |
+| `dashboard/` | the dashboard running on the frame, copied read-only over SSH on 2026-10-26 (code, config, `pf-dashboard.service`) |
+| `dashboard-v1/` | the v1 backup in the desk dashboard working folder |
 | `desk-sender/` | rewritten from the private publisher and deploy scripts |
 | `windows-build/` | the Windows/WSL build helpers, generalized |
 
@@ -50,3 +51,20 @@ and nothing in them was changed or deleted. No secret values appear in this repo
 - gitleaks: see the result line at the bottom of this file.
 
 **gitleaks 8.30.1** (`gitleaks dir`, redacted) on the final folder: no leaks found (~1.42 MB scanned). Run `gitleaks git` again after any edit, before publishing.
+
+## Update 2026-10-26: current dashboard from the frame
+
+Copied read-only from the frame over SSH/scp with the existing key and pinned host key: `index.html`, `desk.css`,
+`app.js`, `config.toml`, `data/*.json` and the user unit `pf-dashboard.service`. Nothing on the frame was written,
+restarted or changed. Two font files were copied too, only to render the screenshot; they are not in the repo.
+
+| Category | What was done |
+|---|---|
+| Location | Real city and coordinates in `app.js` defaults and `config.toml` replaced with `Your City` / 40.7128, -74.0060; `config.toml` shipped only as `config.example.toml`. |
+| Money, bills, reminders, PC health, usage | The frame's real `data/*.json` were used only to read the field names (values never printed or shipped). Every file in `dashboard/data/` is new MOCK data with a `_note` field saying so; bill names are prefixed `MOCK`; reminders are neutral samples. |
+| Text files on the frame | `cash.txt`, `money.txt`, `reminders.txt`, `usage.txt` not copied. |
+| Service unit | `pf-dashboard.service` has no personal data (binds 127.0.0.1:8085, `%h` path); shipped as-is in `dashboard/systemd/`. |
+| Screenshot | `docs/img/dashboard-mock.png` rendered headless at 1280x800 from the scrubbed `dashboard/` and MOCK data. No photo or capture of the real frame is used. |
+| Fonts | Clash Display / Satoshi not redistributed (still gitignored; listed in THIRD-PARTY.md). |
+
+The older v2 snapshot in `dashboard/` was replaced by this newer version from the frame (same layout, later iteration).

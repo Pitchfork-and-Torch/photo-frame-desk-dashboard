@@ -57,8 +57,10 @@ body:not(.night) #night { display: none; }
 body.night #day { display: none; }
 #day {
   display: grid;
+  height: 100%;
   grid-template-rows: 56px 220px minmax(0, 1fr) 48px;
 }
+#day > * { min-height: 0; overflow: hidden; }
 .top, .hero, .mid, .ticker, .hero > *, .mid > * {
   min-width: 0;
   overflow: hidden;
@@ -66,9 +68,9 @@ body.night #day { display: none; }
 .top {
   height: 56px;
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  grid-template-columns: max-content max-content minmax(0, 1fr) max-content max-content;
   align-items: center;
-  gap: 18px;
+  gap: 14px;
   padding: 0 14px;
   border-bottom: 1px solid var(--line);
 }
@@ -126,11 +128,18 @@ body.night #day { display: none; }
 }
 .when { margin-top: 4px; }
 .meta { margin-top: 8px; color: var(--cream); }
-.then { margin-top: 4px; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.then {
+  margin-top: 4px;
+  color: var(--muted);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
 .soon { color: var(--accent); }
 .hot { color: var(--hot); }
 .stale-num { color: var(--muted); }
-.clock { letter-spacing: 0.02em; }
+.clock { letter-spacing: 0.02em; white-space: nowrap; }
 .date-line { white-space: nowrap; }
 .weather {
   overflow: hidden;
@@ -158,7 +167,8 @@ body.night #day { display: none; }
 .age {
   font-family: "Clash Display", sans-serif;
   font-size: 13px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
+  text-transform: none;
   color: var(--muted);
 }
 #topdots {
@@ -181,11 +191,11 @@ body.night #day { display: none; }
 }
 .ringwrap {
   position: relative;
-  width: 118px;
-  height: 118px;
-  margin-top: 8px;
+  width: 100px;
+  height: 100px;
+  margin-top: 6px;
 }
-.ringwrap svg { width: 118px; height: 118px; transform: rotate(-90deg); }
+.ringwrap svg { width: 100px; height: 100px; transform: rotate(-90deg); }
 .ringwrap .track { fill: none; stroke: rgba(237, 230, 218, 0.16); stroke-width: 8; }
 .ringwrap .val {
   fill: none;
@@ -244,23 +254,20 @@ body.night #day { display: none; }
 .daynum {
   font-family: "Clash Display", sans-serif;
   font-size: 13px;
+  letter-spacing: 0;
   color: var(--muted);
   line-height: 1;
-}
-.rel {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  margin-top: 8px;
-}
-.rel span:first-child {
-  font-size: 18px;
+  max-width: 100%;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
-.rel .num { font-size: 32px; white-space: nowrap; }
+.rel { display: block; margin-top: 8px; }
+.rel span:first-child {
+  display: block;
+  font-size: 18px;
+  line-height: 1.15;
+  overflow: hidden;
+}
+.rel .num { display: block; font-size: 32px; margin-top: 2px; }
 #tick {
   margin: 0;
   line-height: 48px;
