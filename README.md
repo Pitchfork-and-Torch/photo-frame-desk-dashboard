@@ -25,7 +25,7 @@ a 14-day bill/payday strip, release countdowns, night mode, burn-in shift and a 
 
 | | |
 |---|---|
-| Frame | **Humblestead Digital Picture Frame, 10.1 inch**, 32 GB storage, 1280x800 IPS touchscreen, Wi-Fi, ships with the AiMOR photo-frame app. About $50 on Amazon. |
+| Frame | **Humblestead Digital Picture Frame, 10.1 inch**, 32 GB storage, 1280x800 IPS touchscreen, Wi-Fi, ships with the AiMOR photo-frame app. About $50 on [Amazon](https://a.co/d/0hUOcQXX). |
 | Board (per upstream) | PF1007L board: Allwinner A33 (4x Cortex-A7, armv7), 1 GB RAM, Mali-400 GPU, 800x1280 DSI panel used in landscape, Silead touch, AIC8800DC Wi-Fi/Bluetooth |
 | Boots from | a microSD card (the stock eMMC is left alone) |
 | Desk PC | any Windows PC with WSL2 (Ubuntu) and Docker for the image build; Linux works too |
