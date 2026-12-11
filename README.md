@@ -1,5 +1,7 @@
 # Photo Frame Desk Dashboard
 
+Project page: https://github.com/Pitchfork-and-Torch/photo-frame-desk-dashboard
+
 A ~$50 Amazon digital photo frame, flashed with **Omarchy Linux** (Arch Linux ARM + Hyprland),
 turned into an always-on desk dashboard. The frame just shows a full-screen web page; the desk PC
 does the thinking and pushes a few small text files to it over SSH on the local network.
@@ -10,8 +12,8 @@ does the thinking and pushes a few small text files to it over SSH on the local 
 
 What the current screen (`dashboard/`, the version running on the frame) shows:
 
-- **Top bar**: clock, date, weather with sunrise/sunset and moon phase, three freshness dots (usage, cash, projects) and a LOCAL chip
-- **Next up**: the next bill as a big countdown ("in 2 days"), its amount and date, and the one after it
+- **Top bar**: clock, date, weather with sunrise/sunset and moon phase, three freshness dots (usage, cash, PC health) and a LOCAL chip. The clock and the night window use `America/New_York` unless `config.toml` sets `tz`.
+- **Next up**: the next bill that is still due, as a big countdown ("in 2 days"), its amount and date, and the one after it. If every bill is already past, it shows the most recent one.
 - **Grok Bot usage**: a ring with the percent used, when it resets, and pace (ahead of or behind the cycle)
 - **Cash**: balance, floor, next payday and a runway bar
 - **Next 14 days**: a strip with a dot for each bill and payday
@@ -25,6 +27,16 @@ Older versions are kept for reference: `dashboard-v1/` is the first single-page 
 (DESK / ON THIS FRAME header, usage bar, numbered Cash / Due / Projects / Desk boxes, reading three text files).
 
 > Every bill, balance and reminder in this repo is **mock data**.
+
+## Preview on this PC
+
+The page loads JSON with `fetch`, so open it through a small local server, not as a file.
+
+```
+python -m http.server 8085 --directory dashboard
+```
+
+Then open <http://127.0.0.1:8085/?mode=day>. The figures are the mock files in `dashboard/data/`. Add `?mode=night` or `?mode=privacy` to force those modes. Press `P` to mask money figures. The same command with `--directory dashboard-v1` previews the older layout.
 
 ## Hardware
 
@@ -110,7 +122,7 @@ Setup:
    save the frame's host key line to `FRAME_KNOWN_HOSTS`.
 3. Fonts: download Clash Display (600) and Satoshi (500) from Fontshare into `dashboard/fonts/` as
    `clash-display-600.woff2` and `satoshi-500.woff2` (not redistributed here; system fonts are used without them).
-4. `cp dashboard/config.example.toml dashboard/config.toml` and set your city and coordinates (weather and sun times only).
+4. `cp dashboard/config.example.toml dashboard/config.toml` and set your city, coordinates, and `tz` if you are not in America/New_York. City and coordinates are for weather and sun times. `tz` is the IANA time zone for the clock and the night window.
 5. Deploy once: `desk-sender/deploy-dashboard.sh <frame-ip>` (in WSL). It uses the MOCK data until you set `DESK_DATA_JSON_DIR`.
 6. For v1: copy `desk-sender/data/*.example.*` to `bills.json`, `balance.json`, `reminders.txt`, then
    `python desk-sender/publish_frame.py --once` to test, and without `--once` to keep it running.

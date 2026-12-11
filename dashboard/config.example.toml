@@ -4,5 +4,6 @@ lat = 40.7128
 lon = -74.0060
 night_start = "23:00"
 night_end = "07:00"
+tz = "America/New_York"
 privacy = false   # true masks every money figure as $•••
 addons = ["render_watch", "gpu_health", "countdown_takeover", "holiday_skins", "now_playing", "moon"]

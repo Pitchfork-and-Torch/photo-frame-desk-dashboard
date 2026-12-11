@@ -27,8 +27,8 @@ SHA_FILE = IMAGE + ".sha256"
 LOG = _arg("--log", os.path.join(HERE, "write-card.log"))
 QUERY = os.path.join(HERE, "query-disks.ps1")
 # The stock card's FAT32 volume label and the drive letter Windows gave it.
-EXPECT_LETTER = _arg("--letter", "G")
-EXPECT_LABEL = _arg("--label", "AIMOR")
+EXPECT_LETTER = _arg("--letter", "")
+EXPECT_LABEL = _arg("--label", "")
 CHUNK = 4 * 1024 * 1024
 
 GENERIC_READ = 0x80000000
@@ -299,6 +299,8 @@ def main():
     write = "--write" in sys.argv
     if EXPECTED_SIZE <= 0:
         die("pass --card-bytes <exact size of your card in bytes>")
+    if not EXPECT_LETTER or not EXPECT_LABEL:
+        die("pass --letter <drive letter> and --label <volume label>")
     if write:
         with open(LOG, "w", encoding="utf-8", newline="\n") as f:
             f.write("")

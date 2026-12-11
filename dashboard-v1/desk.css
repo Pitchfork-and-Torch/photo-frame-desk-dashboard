@@ -224,3 +224,15 @@ section.wait .status { color: #9a9184; }
 @media (prefers-reduced-motion: reduce) {
   .pip { box-shadow: none; }
 }
+@media (max-width: 700px) {
+  html, body { height: auto; overflow: auto; }
+  body { height: auto; max-height: none; }
+  main {
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+    overflow: visible;
+  }
+  section { overflow: visible; }
+  .reset { white-space: normal; }
+  .usage { flex-wrap: wrap; }
+}
