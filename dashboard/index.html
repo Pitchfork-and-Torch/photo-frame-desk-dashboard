@@ -4,13 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
+  <meta name="description" content="Always-on desk dashboard for a photo frame: bills, cash, weather, and reminders. The sample numbers are mock data.">
+  <meta property="og:title" content="Desk">
+  <meta property="og:description" content="Always-on desk dashboard for a photo frame: bills, cash, weather, and reminders.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary">
   <title>Desk</title>
-  <link rel="stylesheet" href="desk.css?v=8">
+  <link rel="stylesheet" href="desk.css?v=9">
 </head>
 <body>
   <div id="shell">
     <div id="app">
-      <div id="day">
+      <div id="day" role="main">
         <header class="top">
           <p class="num clock" id="clock">--:--</p>
           <p class="body date-line" id="date">---</p>
@@ -19,9 +24,9 @@
           <p class="chip" id="chip">Local</p>
         </header>
         <div class="hero">
-          <section class="cell" id="next">
+          <section class="cell" id="next" aria-labelledby="next-label">
             <div class="stack">
-              <p class="label">Next up</p>
+              <p class="label" id="next-label">Next up</p>
               <p class="body who" id="due-name">---</p>
               <p class="hero-num when" id="due-when">---</p>
               <p class="body meta" id="due-meta">---</p>
@@ -32,8 +37,8 @@
               <p class="hero-num" id="take-clock">00:00:00</p>
             </div>
           </section>
-          <section class="cell" id="usage">
-            <p class="label">Grok Bot usage <span class="fresh" id="udot"></span></p>
+          <section class="cell" id="usage" aria-labelledby="usage-label">
+            <p class="label" id="usage-label">Grok Bot usage <span class="fresh" id="udot"></span></p>
             <div class="ringwrap">
               <svg viewBox="0 0 120 120" aria-hidden="true">
                 <circle class="track" cx="60" cy="60" r="46"></circle>
@@ -46,8 +51,8 @@
           </section>
         </div>
         <div class="mid" id="mid">
-          <section class="cell" id="cash">
-            <p class="label">Cash <span class="fresh" id="cdot"></span></p>
+          <section class="cell" id="cash" aria-labelledby="cash-label">
+            <p class="label" id="cash-label">Cash <span class="fresh" id="cdot"></span></p>
             <p class="num" id="bal">---</p>
             <p class="body asof" id="asof"></p>
             <p class="body floor" id="floor">Floor ---</p>
@@ -55,16 +60,16 @@
             <div class="runway" id="runway"><i id="run"></i></div>
             <p class="label run-cap" id="run-cap"></p>
           </section>
-          <section class="cell" id="days">
-            <p class="label">Next 14 days</p>
+          <section class="cell" id="days" aria-labelledby="days-label">
+            <p class="label" id="days-label">Next 14 days</p>
             <div class="strip" id="strip"></div>
           </section>
-          <section class="cell" id="releases">
-            <p class="label">Releases</p>
+          <section class="cell" id="releases" aria-labelledby="releases-label">
+            <p class="label" id="releases-label">Releases</p>
             <div id="rel-list"></div>
           </section>
-          <section class="cell" id="render">
-            <p class="label">Render <span id="rjob"></span></p>
+          <section class="cell" id="render" aria-labelledby="render-label">
+            <p class="label" id="render-label">Render <span id="rjob"></span></p>
             <p class="num" id="rprog">---</p>
             <div class="runway"><i id="rbar"></i></div>
             <p class="body" id="reta">---</p>
@@ -87,6 +92,8 @@
       </div>
     </div>
   </div>
-  <script src="app.js?v=8"></script>
+  <span id="clock-hint" class="sr">Toggle night mode</span>
+  <span id="next-hint" class="sr">Show another upcoming bill</span>
+  <script src="app.js?v=9"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@
 
 Frame: Humblestead 10.1" HM-PF1007-BK (Amazon UK B0GGB7LWX8), AiMOR app.
 Probable board: EFERCRO PF1007L_MB_V1.0, the board Wes Bos documented.
-Plan date: 2026-10-12. Evidence: the six reports in `research/`. Read `CLAUDE.md` first.
+Plan date: 2026-10-12. Evidence: the six reports in `research/`. Read `README.md` first. `CLAUDE.md` is a local notes file and is not in this snapshot.
 
 Tags: **[V]** = read in source code or a primary doc. **[D]** = a second-hand source says so.
 **[U]** = our inference; test it.
@@ -13,7 +13,7 @@ Tags: **[V]** = read in source code or a primary doc. **[D]** = a second-hand so
 
 **Continuation (E052–E053):** steps C–G passed on hardware. Step H's desktop/menu/theme-switch gate passed on the SD card, and the owner typed with the touch keyboard. The complete armv7 packaging/update port is still unfinished. Wi-Fi association, direct internet and automatic reconnect passed. Native Bluetooth LE powers on and discovers devices; the final reboot checked desktop, Wi-Fi and Bluetooth startup together. Step I remains a later, explicit decision; no eMMC write was made.
 
-Details and evidence: `docs/experiments.md` (E001–E036) and the **Status** section of `CLAUDE.md`.
+Details and evidence: `docs/experiments.md` (E001-E036) and `README.md`.
 
 ### Done
 

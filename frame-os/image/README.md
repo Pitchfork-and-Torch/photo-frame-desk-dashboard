@@ -674,7 +674,7 @@ Known limits by design:
 
 ## 11. Sources
 
-Project files: `CLAUDE.md`, `PLAN.md`, `research/02`, `research/03`, `docs/experiments.md` (E014,
+Project files: `PLAN.md`, `research/02`, `research/03`, `docs/experiments.md` (E014,
 E018, E023, E024, E030–E033), `dumps/sys_config.fex`, `kernel/README.md` (§8–14),
 `kernel/bootcard/`, `kernel/out/`, `wifi/README.md`, `scripts/uboot/wesbos-issue24-ums-diag.diff`.
 

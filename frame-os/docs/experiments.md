@@ -61,7 +61,7 @@ on the bus at the time of the test. The owner had not said that the frame was co
 curl -sL http://mirror.archlinuxarm.org/armv7h/extra/ | grep -oE 'href="hyprland-0[^"]*"'
 ```
 
-**Error first:** The command in `CLAUDE.md` and `PLAN.md` had no `-L`. The mirror answers with a
+**Error first:** The command in `CLAUDE.md` (local notes, not included in this snapshot) and `PLAN.md` had no `-L`. The mirror answers with a
 redirect, so `curl -s` returned an empty body and `grep` found nothing. The exit code was 0.
 An empty result here did **not** mean "no package". With `-L` the request ended at
 `fl.us.mirror.archlinuxarm.org`, HTTP 200, 3,674,177 bytes, 25,219 package lines.

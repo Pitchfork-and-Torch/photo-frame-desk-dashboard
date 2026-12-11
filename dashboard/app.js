@@ -60,7 +60,7 @@
         if (!isNaN(n)) cfg[key] = n;
       } else if (key === "privacy") {
         cfg.privacy = val === "true";
-      } else if (key === "city" || key === "night_start" || key === "night_end") {
+      } else if (key === "city" || key === "night_start" || key === "night_end" || key === "tz") {
         cfg[key] = val;
       }
     });
@@ -216,6 +216,21 @@
     });
   }
 
+  // Bills still due, earliest first. If every bill is already past, keep only the most recent one.
+  function upcomingDues(now) {
+    var list = dues();
+    if (!list.length) return [];
+    var start = list.length - 1;
+    for (var i = 0; i < list.length; i++) {
+      var days = dayOffset(list[i].due, now);
+      if (days !== null && days >= 0) {
+        start = i;
+        break;
+      }
+    }
+    return list.slice(start);
+  }
+
   function isNight(now) {
     if (state.nightLock === true) return true;
     if (state.nightLock === false) return false;
@@ -238,8 +253,20 @@
     return Math.floor((dt - start) / 86400000) + 1;
   }
 
+  function applyZone(cfg) {
+    var name = (cfg && cfg.tz) || "America/New_York";
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone: name }).format(0);
+      TZ = name;
+    } catch (err) {
+      TZ = "America/New_York";
+    }
+  }
+
   function sunTimes(lat, lon, date) {
-    if (!lat && !lon) return null;
+    if (typeof lat !== "number" || typeof lon !== "number") return null;
+    if (!isFinite(lat) || !isFinite(lon)) return null;
+    if (Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
     var ymd = nyYMD(date).split("-");
     var year = +ymd[0];
     var month = +ymd[1];
@@ -316,6 +343,10 @@
   }
 
   function applyShift() {
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      el("app").style.transform = "none";
+      return;
+    }
     var spots = [[0, 0], [4, 2], [-4, 0], [2, -4], [-2, 4], [4, -2], [-4, 2], [0, 4]];
     var i = Math.floor(Date.now() / 600000) % spots.length;
     var s = spots[i];
@@ -332,7 +363,7 @@
   }
 
   function paintHero(now) {
-    var list = dues();
+    var list = upcomingDues(now);
     var count = Math.min(3, list.length);
     if (!count) {
       el("due-name").textContent = DASH;
@@ -427,13 +458,13 @@
       var iso = day.toISOString().slice(0, 10);
       var marks = "";
       list.forEach(function (item) {
-        if (String(item.due).slice(0, 10) === iso) marks += '<i class="mark bill"></i>';
+        if (String(item.due).slice(0, 10) === iso) marks += '<i class="mark bill" role="img" aria-label="Bill due"></i>';
       });
-      if (pay === iso) marks += '<i class="mark pay"></i>';
+      if (pay === iso) marks += '<i class="mark pay" role="img" aria-label="Payday"></i>';
       events.forEach(function (ev) {
-        if (ev.at && String(ev.at).slice(0, 10) === iso) marks += '<i class="mark release"></i>';
+        if (ev.at && String(ev.at).slice(0, 10) === iso) marks += '<i class="mark release" role="img" aria-label="Release"></i>';
       });
-      html += '<div class="day' + (i === 0 ? " today" : "") + '"><div class="dots-col">' + marks + '</div><i class="tick"></i><span class="daynum">' + iso.slice(8) + "</span></div>";
+      html += '<div class="day' + (i === 0 ? " today" : "") + '" aria-label="' + iso + (i === 0 ? ", today" : "") + '"><div class="dots-col">' + marks + '</div><i class="tick" aria-hidden="true"></i><span class="daynum">' + iso.slice(8) + "</span></div>";
     }
     strip.innerHTML = html;
   }
@@ -492,10 +523,15 @@
     if (r.thumb) {
       img.hidden = false;
       img.style.display = "block";
+      img.alt = r.job ? String(r.job) + " preview" : "Render preview";
       if (img.getAttribute("src") !== r.thumb) img.src = r.thumb;
-      img.onerror = function () { img.style.display = "none"; };
+      img.onerror = function () {
+        img.style.display = "none";
+        img.alt = "";
+      };
     } else {
       img.style.display = "none";
+      img.alt = "";
       img.removeAttribute("src");
     }
   }
@@ -545,10 +581,12 @@
     var uH = state.usage ? ageHours(state.usage.updated_at) : null;
     var cH = state.cash ? ageHours(state.cash.as_of || state.cash.updated_at) : null;
     var pH = state.health ? ageHours(state.health.updated_at) : null;
-    el("topdots").innerHTML =
-      '<i class="pip ' + dotClass(uH) + '"></i>' +
-      '<i class="pip ' + dotClass(cH) + '"></i>' +
-      '<i class="pip ' + dotClass(pH) + '"></i>';
+    function dot(label, hours) {
+      var age = ageText(hours);
+      return '<span><i class="pip ' + dotClass(hours) + '" aria-hidden="true"></i>' +
+        '<span class="sr">' + label + (age ? " " + age : " waiting") + "</span></span>";
+    }
+    el("topdots").innerHTML = dot("Usage", uH) + dot("Cash", cH) + dot("PC health", pH);
     var host = location.hostname;
     var local = !host || host === "127.0.0.1" || host === "localhost";
     el("chip").textContent = local ? "Local" : "Remote";
@@ -604,7 +642,7 @@
     paintRender();
     paintTicker(now);
     paintTakeover(now);
-    document.title = "Desk";
+    if (document.title !== "Desk") document.title = "Desk";
   }
 
   function safePaint() {
@@ -616,7 +654,10 @@
     return Promise.all([
       loadText("config.toml").then(function (text) {
         var cfg = parseConfig(text);
-        if (!state.cfg) state.privacy = !!cfg.privacy;
+        applyZone(cfg);
+        // Keep a privacy request already set from the page address.
+        // Later refreshes leave the P key toggle alone.
+        if (!state.cfg && !state.privacy) state.privacy = !!cfg.privacy;
         state.cfg = cfg;
       }),
       loadJSON("data/usage.json").then(function (v) { state.usage = v; }),
@@ -637,16 +678,32 @@
     if (mode === "night") state.nightLock = true;
     if (mode === "day") state.nightLock = false;
     if (mode === "privacy") state.privacy = true;
-    el("clock").addEventListener("click", function () {
+    function toggleNight() {
       state.nightLock = !isNight(new Date());
       safePaint();
-    });
-    el("next").addEventListener("click", function () {
-      var count = Math.min(3, dues().length);
+    }
+    function cycleBill() {
+      var count = Math.min(3, upcomingDues(new Date()).length);
       if (count < 2) return;
       state.hero = (state.hero + 1) % count;
       safePaint();
-    });
+    }
+    function onKey(fn) {
+      return function (e) {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        fn();
+      };
+    }
+    el("clock").setAttribute("role", "button");
+    el("clock").setAttribute("tabindex", "0");
+    el("clock").setAttribute("aria-describedby", "clock-hint");
+    el("clock").addEventListener("click", toggleNight);
+    el("clock").addEventListener("keydown", onKey(toggleNight));
+    el("next").setAttribute("tabindex", "0");
+    el("next").setAttribute("aria-describedby", "next-hint");
+    el("next").addEventListener("click", cycleBill);
+    el("next").addEventListener("keydown", onKey(cycleBill));
     document.addEventListener("keydown", function (e) {
       if (e.key === "p" || e.key === "P") {
         state.privacy = !state.privacy;
